@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>attendence tracker AI– Attendance Prototype</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+      :root {
+        --background: #f4f7fb;
+        --surface: #ffffff;
+        --surface-soft: #f8fafc;
+        --text: #172033;
+        --muted-text: #667085;
+        --border: #e5eaf2;
+        --accent: #315efb;
+        --accent-dark: #2148d4;
+        --success: #198754;
+        --warning: #c77700;
+        --danger: #d64545;
+        --success-background: #e8f7ee;
+        --warning-background: #fff5db;
+        --danger-background: #ffebeb;
+        --shadow: 0 10px 30px rgba(25, 42, 70, 0.07);
+        color-scheme: light;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: light;
+        }
+      }
+      :root[data-theme="dark"] {
+        --background: #111827;
+        --surface: #1b2433;
+        --surface-soft: #222d3e;
+        --text: #f4f7fb;
+        --muted-text: #aab5c7;
+        --border: #334155;
+        --accent: #7c9aff;
+        --accent-dark: #9db2ff;
+        --success-background: #163a29;
+        --warning-background: #443516;
+        --danger-background: #471d24;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        color-scheme: dark;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(
+          135deg,
+          var(--background),
+          var(--surface-soft)
+        );
+        color: var(--text);
+        font:
+          15px/1.55 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px max(20px, calc((100% - 1120px) / 2));
+        background: color-mix(in srgb, var(--surface) 92%, transparent);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .brand span {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        margin: 0;
+        border-radius: 11px;
+        background: linear-gradient(135deg, var(--accent), #7c5cff);
+        color: #fff;
+        box-shadow: 0 6px 14px rgba(49, 94, 251, 0.24);
+        font-size: 12px;
+      }
+      #header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #current-user {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted-text);
+        font-size: 13px;
+      }
+      main {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+        padding: 28px 20px 48px;
+      }
+      .card {
+        margin-bottom: 18px;
+        padding: 24px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+      h2 {
+        margin: 0 0 8px;
+        font-size: 23px;
+        line-height: 1.2;
+        letter-spacing: -0.03em;
+      }
+      h3 {
+        margin: 0 0 10px;
+        font-size: 15px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      button,
+      select,
+      input {
+        min-height: 42px;
+        padding: 10px 13px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        transition: all 0.18s ease;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      button:hover {
+        transform: translateY(-1px);
+        border-color: var(--accent);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid color-mix(in srgb, var(--accent) 25%, transparent);
+        outline-offset: 2px;
+      }
+      button.primary,
+      .tabs button.active {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 5px 12px rgba(49, 94, 251, 0.2);
+      }
+      button.primary:hover {
+        background: var(--accent-dark);
+      }
+      .tabs button {
+        background: var(--surface);
+        color: var(--muted-text);
+      }
+      .tabs button.active {
+        color: #fff;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+      }
+      .stat {
+        padding: 17px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface-soft);
+      }
+      .stat strong {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 25px;
+        letter-spacing: -0.03em;
+      }
+      .stat small {
+        color: var(--muted-text);
+      }
+      .scrollable {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 12px 10px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        color: var(--muted-text);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      .heatmap td {
+        padding: 5px;
+      }
+      .attendance-cell {
+        display: inline-block;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 99px;
+        font-size: 12px;
+        font-weight: 750;
+      }
+      .Stable,
+      .success {
+        background: var(--success-background);
+        color: var(--success);
+      }
+      .Monitoring,
+      .warning {
+        background: var(--warning-background);
+        color: var(--warning);
+      }
+      .Action,
+      .danger {
+        background: var(--danger-background);
+        color: var(--danger);
+      }
+      .message {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-weight: 600;
+      }
+      .muted {
+        color: var(--muted-text);
+      }
+      #qr-code {
+        display: inline-block;
+        padding: 12px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin: 12px 0;
+      }
+      .row input:not([type="range"]),
+      .row select {
+        flex: 1 1 190px;
+      }
+      input[type="range"] {
+        accent-color: var(--accent);
+      }
+      code {
+        padding: 5px 9px;
+        border-radius: 7px;
+        background: var(--surface-soft);
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+      #login-form {
+        max-width: 420px;
+        margin: 8vh auto;
+      }
+      #login-form button {
+        width: 100%;
+      }
+      #theme-toggle {
+        min-height: 36px;
+        padding: 7px 11px;
+        border-radius: 9px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      @media (max-width: 640px) {
+        header {
+          padding: 12px 16px;
+        }
+        #current-user {
+          max-width: 48%;
+          text-align: right;
+        }
+        main {
+          padding: 20px 14px 32px;
+        }
+        .card {
+          padding: 18px;
+          border-radius: 15px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+        th,
+        td {
+          padding: 9px 7px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <div class="brand"><span>ST</span>SmartTrack AI</div>
+      <div id="header-actions">
+        <button
+          id="theme-toggle"
+          type="button"
+          onclick="toggleTheme()"
+          aria-label="Switch theme"
+        >
+          Dark mode
+        </button>
+        <span id="current-user"></span>
+      </div>
+    </header>
+
+    <main id="app"></main>
+
+    <script>
+      // -------------------------------------------------------------------------
+      // Demo data
+      // -------------------------------------------------------------------------
+
+      const demoUsers = [
+        {
+          username: "teacher",
+          password: "teach123",
+          role: "teacher",
+          displayName: "dr. Vivek Sharma",
+        },
+        {
+          username: "admin",
+          password: "admin123",
+          role: "admin",
+          displayName: "dr. Abhishek Dixit",
+        },
+        {
+          username: "student",
+          password: "stud123",
+          role: "student",
+          displayName: "Pratham Nayak",
+          studentId: 24,
+        },
+      ];
+
+      // Each student has attendance for the previous nine days, three test marks,
+      // and a count of late assignments.
+      // Class: CSE Section B, Semester I, Batch 2026–2030.
+      const rawStudentList = `MAYANK KUMAR ARYA|1081;MAYANK RAI|1082;MAYANK SINGH RAJPUT|1083;MEET KASHIWAL|1084;MINAKSHI PARMAR|1085;MOHAMMAD NURAIN|1086;MOHAMMAD YASIR|1087;MOKSH RAI|1088;NALIN SURSAUT|1089;NAMAN ARYA|1090;NAMAN VERMA|1091;NANDINI NENWANI|1092;NEERAJ RATHOR|1093;NISHANT YADAV|1094;NIYATI VERMA|1095;NYASHA KUSHWAH|1096;PALAK|1097;PRADUMYA SINGH TOMAR|1098;PRAKHAR NIGAM|1099;PRANJAL DESHBHRATAR|1100;PRANJAL KUCHEKAR|1101;PRANSHU AMRAWANSHI|1102;PRAPTI PATIDAR|1103;PRATHAM NAYAK|1104;PRITHVI RAJ SINGH BHADORIA|1105;RACHIT KARGAIYAN|1106;RAVINDRA SINGH|1107;RIYA SHARMA|1108;ROHIT KUSHWAH|1109;ROHIT MANDELIYA|1110;SACHIN ARYA|1111;SACHIN PATEL|1112;SAGAR LALWANI|1113;SAKSHAM VERMA|1114;SAMARTH SHAH|1115;SANSKAR PANDEY|1116;SANSKRITI JOSHI|1117;SARTHAK GUPTA|1118;SATWIK GUPTA|1119;SATYAM GURJAR|1120;SAURAV KUMAR|1121;SHAURYA OJHA|1122;SHAVAIZ AHMED KHAN|1123;SHUBH GUPTA|1124;SHUBHANG GUPTA|1125;SOHAM SHARMA|1126;SOMYA GOUR|1127;SOURABH HIRKANE|1128;SRAJAL SINGH|1129;SRISHTI GOSWAMI|1130;SUDARSHAN KUSHWAH|1131;SUHANI JAIN|1132;SUMAN GHOSH|1133;SUMIT MUKATI|1134;SWASTI SHIVHARE|1135;TANAV SINGHAL|1136;TANISHK BAIRAGI|1137;TANISHQ NEMA|1138;TARUN KUMAR|1139;TRISHA PATIDAR|1140;UMESH SHARMA|1141;UPLAKSHYA TIWARI|1142;VAISHNAVI CHOUKSEY|1143;VANSHIKA CHOUBEY|1144;VANSHIKA GUPTA|1145;VATSALYA TRIVEDI|1146;VIKASH SAHU|1147;VINAY JAIN|1148;VIPIN PRAJAPATI|1149;VIRENDRA RATHORE|1150;VISHNU TOMAR|1151;VIVEK BARAULIYA|1152;YASH SAHU|1153;YASH SONAWA|1154;YUG JAIN|1155;YUGANSH SINGH|1156`;
+
+      // Deterministic pseudo-random values keep the demo data the same on every load.
+      const seededRandom = (first, second) => {
+        const value = Math.sin(first * 97 + second * 31) * 10000;
+        return value - Math.floor(value);
+      };
+
+      const students = rawStudentList.split(";").map((record, index) => {
+        const [name, enrollmentSuffix] = record.split("|");
+        const id = index + 1;
+        const pattern = id % 9;
+        const attendance = Array.from({ length: 9 }, (_, day) => {
+          const isUsuallyAbsent = pattern === 0 && day >= 5;
+          return seededRandom(id, day) < (isUsuallyAbsent ? 0.2 : 0.9) ? 1 : 0;
+        });
+
+        const baselineMark = 55 + Math.floor(seededRandom(id, 20) * 35);
+        const marks =
+          pattern === 3 || pattern === 5
+            ? [baselineMark + 8, baselineMark, baselineMark - 8]
+            : [
+                baselineMark,
+                baselineMark + Math.round(seededRandom(id, 21) * 6 - 2),
+                baselineMark + Math.round(seededRandom(id, 22) * 8 - 2),
+              ];
+
+        return {
+          id,
+          name,
+          rollNumber: `BTTC26O${enrollmentSuffix}`,
+          attendance,
+          marks,
+          lateAssignments:
+            pattern === 4 ? 3 : Math.floor(seededRandom(id, 23) * 2),
+        };
+      });
+
+      // -------------------------------------------------------------------------
+      // Application state
+      // -------------------------------------------------------------------------
+
+      let currentUser = null;
+      let activeTab = "";
+      let attendanceSession = null;
+      let sessionTimer = null;
+      let todaysAttendance = {};
+      let pendingReviews = [];
+      let activityLog = [];
+      let sentAlerts = {};
+
+      const getElement = (id) => document.getElementById(id);
+      const app = getElement("app");
+
+      function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        localStorage.setItem("smarttrack-theme", theme);
+        const toggle = getElement("theme-toggle");
+        if (toggle) {
+          const darkMode = theme === "dark";
+          toggle.textContent = darkMode ? "Light mode" : "Dark mode";
+          toggle.setAttribute(
+            "aria-label",
+            darkMode ? "Switch to light mode" : "Switch to dark mode",
+          );
+        }
+      }
+
+      function toggleTheme() {
+        applyTheme(
+          document.documentElement.dataset.theme === "dark" ? "light" : "dark",
+        );
+      }
+
+      // -------------------------------------------------------------------------
+      // Attendance and risk logic
+      // -------------------------------------------------------------------------
+
+      const calculatePercentage = (values) =>
+        values.length
+          ? Math.round(
+              (values.reduce((total, value) => total + value, 0) /
+                values.length) *
+                100,
+            )
+          : 0;
+
+      function calculateRisk(student) {
+        const recentAttendance = student.attendance.slice(-4);
+        const previousAttendance = student.attendance.slice(0, 5);
+        const attendanceDrop =
+          calculatePercentage(previousAttendance) -
+          calculatePercentage(recentAttendance);
+        const scoresAreDeclining =
+          student.marks[2] < student.marks[1] &&
+          student.marks[1] < student.marks[0];
+
+        let level = "Stable";
+        let explanation = "Doing fine";
+
+        if (attendanceDrop > 15) {
+          level = "Action";
+          explanation = `Attendance dropped ${attendanceDrop}%`;
+        } else if (scoresAreDeclining || student.lateAssignments > 2) {
+          level = "Monitoring";
+          explanation = scoresAreDeclining
+            ? "Scores falling"
+            : "Assignments late";
+        }
+
+        return { attendanceDrop, level, explanation };
+      }
+
+      function startAttendanceSession() {
+        attendanceSession = {
+          token: Math.random().toString(36).slice(2, 8).toUpperCase(),
+          expiresAt: Date.now() + 60000,
+        };
+        todaysAttendance = {};
+        pendingReviews = [];
+        activityLog = [];
+        render();
+
+        clearInterval(sessionTimer);
+        sessionTimer = setInterval(updateSessionCountdown, 1000);
+      }
+
+      function updateSessionCountdown() {
+        const countdownElement = getElement("session-countdown");
+        if (!countdownElement || !attendanceSession) return;
+
+        const secondsRemaining = Math.max(
+          0,
+          Math.round((attendanceSession.expiresAt - Date.now()) / 1000),
+        );
+        countdownElement.textContent =
+          secondsRemaining > 0
+            ? `${secondsRemaining}s left`
+            : "Expired – start a new session";
+      }
+
+      function recordAttendance(studentId, method, status) {
+        todaysAttendance[studentId] = { method, status };
+        activityLog.unshift(
+          `${new Date().toLocaleTimeString()} – ${students[studentId - 1].name} – ${method} – ${status}`,
+        );
+      }
+
+      function scanQrCode(studentId, enteredCode) {
+        if (!attendanceSession) return ["danger", "No active session."];
+        if (Date.now() > attendanceSession.expiresAt) {
+          return ["danger", "Rejected: QR code expired."];
+        }
+        if (enteredCode.trim().toUpperCase() !== attendanceSession.token) {
+          return ["danger", "Rejected: wrong code."];
+        }
+        if (todaysAttendance[studentId]) {
+          return ["warning", "Duplicate: attendance already marked."];
+        }
+
+        recordAttendance(studentId, "QR", "Accepted");
+        return ["success", "Attendance marked via QR."];
+      }
+
+      function scanFace(studentId, confidence) {
+        if (!attendanceSession) return ["danger", "No active session."];
+        if (todaysAttendance[studentId]) {
+          return ["warning", "Duplicate: attendance already marked."];
+        }
+        if (confidence < 50) {
+          activityLog.unshift("Unknown face rejected");
+          return ["danger", "Unknown face – rejected."];
+        }
+        if (confidence < 85) {
+          pendingReviews.push({ studentId, confidence });
+          recordAttendance(studentId, "Face", "Under review");
+          return [
+            "warning",
+            `Low confidence (${confidence}%). Sent to teacher for review.`,
+          ];
+        }
+
+        recordAttendance(studentId, "Face", "Accepted");
+        return ["success", `Face matched (${confidence}%). Attendance marked.`];
+      }
+
+      // -------------------------------------------------------------------------
+      // Authentication and navigation
+      // -------------------------------------------------------------------------
+
+      function showLogin() {
+        getElement("current-user").innerHTML = "";
+        app.innerHTML = `
+          <div id="login-form" class="card">
+            <h2>Welcome back</h2>
+            <p class="muted">Sign in to manage attendance with less paperwork and more clarity.</p>
+            <div class="row">
+              <input id="username" placeholder="Username" style="width: 100%" />
+            </div>
+            <div class="row">
+              <input id="password" type="password" placeholder="Password" style="width: 100%" />
+            </div>
+            <button class="primary" onclick="handleLogin()">Sign in</button>
+            <div id="login-error" class="message danger" style="display: none">
+              Wrong username or password
+            </div>
+            <p class="muted">
+              Demo access: teacher / teach123 · admin / admin123 · student / stud123
+            </p>
+          </div>`;
+      }
+
+      function handleLogin() {
+        const username = getElement("username").value.trim().toLowerCase();
+        const password = getElement("password").value;
+        const matchingUser = demoUsers.find(
+          (candidate) =>
+            candidate.username === username && candidate.password === password,
+        );
+
+        if (!matchingUser) {
+          getElement("login-error").style.display = "block";
+          return;
+        }
+
+        currentUser = matchingUser;
+        activeTab = matchingUser.role === "student" ? "scan" : "dashboard";
+        render();
+      }
+
+      function logout() {
+        currentUser = null;
+        attendanceSession = null;
+        clearInterval(sessionTimer);
+        showLogin();
+      }
+
+      function render() {
+        if (!currentUser) {
+          showLogin();
+          return;
+        }
+
+        getElement("current-user").innerHTML = `
+          ${currentUser.displayName} (${currentUser.role})
+          <button onclick="logout()">Logout</button>`;
+
+        const tabs =
+          currentUser.role === "student"
+            ? [
+                ["scan", "Mark attendance"],
+                ["mine", "My attendance"],
+              ]
+            : [
+                ["dashboard", "Dashboard"],
+                ["session", "Session & QR"],
+                ["review", `Review (${pendingReviews.length})`],
+                ["risk", "Risk & alerts"],
+              ];
+
+        app.innerHTML = `
+          <div class="tabs">
+            ${tabs
+              .map(
+                ([tabId, label]) => `
+                  <button
+                    class="${activeTab === tabId ? "active" : ""}"
+                    onclick="activeTab = '${tabId}'; render()"
+                  >
+                    ${label}
+                  </button>`,
+              )
+              .join("")}
+          </div>
+          <div id="view"></div>`;
+
+        const views = {
+          scan: renderStudentScan,
+          mine: renderMyAttendance,
+          dashboard: renderDashboard,
+          session: renderSession,
+          review: renderReview,
+          risk: renderRisk,
+        };
+        views[activeTab]();
+      }
+
+      // -------------------------------------------------------------------------
+      // Views
+      // -------------------------------------------------------------------------
+
+      function renderStudentScan() {
+        getElement("view").innerHTML = `
+          <div class="card">
+            <h2>Mark attendance</h2>
+            <p class="muted">Choose a student, then use the QR code or simulated face check to record attendance.</p>
+            ${
+              attendanceSession
+                ? ""
+                : `<p class="message warning">
+                    No active session. Ask your teacher to start one
+                    (use the teacher login in another tab).
+                  </p>`
+            }
+
+            <h3>Option 1: QR code</h3>
+            <div class="row">
+              <select id="student-id">
+                ${students
+                  .map(
+                    (student) =>
+                      `<option value="${student.id}">${student.rollNumber} – ${student.name}</option>`,
+                  )
+                  .join("")}
+              </select>
+              <input id="session-code" placeholder="Code shown by teacher" />
+              <button
+                class="primary"
+                onclick="displayScanResult(scanQrCode(+getElement('student-id').value, getElement('session-code').value))"
+              >
+                Submit
+              </button>
+            </div>
+
+            <h3>Option 2: Face (simulated)</h3>
+            <p class="muted">
+              A real camera would give a confidence score. Move the slider to test.
+            </p>
+            <div class="row">
+              <input
+                id="confidence"
+                type="range"
+                min="0"
+                max="100"
+                value="92"
+                oninput="getElement('confidence-value').textContent = this.value + '%'"
+              />
+              <strong id="confidence-value">92%</strong>
+              <button
+                class="primary"
+                onclick="displayScanResult(scanFace(+getElement('student-id').value, +getElement('confidence').value))"
+              >
+                Scan face
+              </button>
+            </div>
+            <div id="scan-result"></div>
+          </div>`;
+      }
+
+      function displayScanResult([status, message]) {
+        getElement("scan-result").innerHTML =
+          `<div class="message ${status}">${message}</div>`;
+      }
+
+      function renderMyAttendance() {
+        const student = students[currentUser.studentId - 1];
+        const risk = calculateRisk(student);
+
+        getElement("view").innerHTML = `
+          <div class="card">
+            <h2>${student.name}</h2>
+            <p class="muted">${student.rollNumber}</p>
+            <div class="grid">
+              <div class="stat">
+                <strong>${calculatePercentage(student.attendance)}%</strong>
+                <small>Attendance (9 days)</small>
+              </div>
+              <div class="stat">
+                <strong>${student.marks.join(" → ")}</strong>
+                <small>Test marks</small>
+              </div>
+              <div class="stat">
+                <strong><span class="pill ${risk.level}">${risk.level}</span></strong>
+                <small>${risk.explanation}</small>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function renderDashboard() {
+        const totalStudents = students.length;
+        const presentCount = Object.values(todaysAttendance).filter(
+          ({ status }) => status === "Accepted",
+        ).length;
+        const attendanceDays = students[0].attendance.length;
+
+        getElement("view").innerHTML = `
+          <div class="card">
+            <h2>Today’s overview</h2>
+            <p class="muted">A quick look at how your class is doing today.</p>
+            <div class="grid">
+              <div class="stat"><strong>${totalStudents}</strong><small>Total students</small></div>
+              <div class="stat"><strong>${presentCount}</strong><small>Present</small></div>
+              <div class="stat"><strong>${totalStudents - presentCount - pendingReviews.length}</strong><small>Absent / not yet marked</small></div>
+              <div class="stat"><strong>${Math.round((presentCount / totalStudents) * 1000) / 10}%</strong><small>Attendance</small></div>
+              <div class="stat"><strong>${pendingReviews.length}</strong><small>Need review</small></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Class heatmap (green = present, red = absent, amber = review)</h2>
+            <div class="scrollable">
+              <table class="heatmap">
+                <tr>
+                  <th>Student</th>
+                  ${Array.from({ length: attendanceDays }, (_, index) => `<th>D${index + 1}</th>`).join("")}
+                  <th>Today</th>
+                </tr>
+                ${students
+                  .map((student) => {
+                    const todaysRecord = todaysAttendance[student.id];
+                    const todayColor = todaysRecord
+                      ? todaysRecord.status === "Accepted"
+                        ? "var(--success)"
+                        : "var(--warning)"
+                      : "var(--border)";
+
+                    return `
+                      <tr>
+                        <td>${student.rollNumber} ${student.name}</td>
+                        ${student.attendance
+                          .map(
+                            (present) =>
+                              `<td><span class="attendance-cell" style="background: ${present ? "var(--success)" : "var(--danger)"}"></span></td>`,
+                          )
+                          .join("")}
+                        <td><span class="attendance-cell" style="background: ${todayColor}"></span></td>
+                      </tr>`;
+                  })
+                  .join("")}
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Activity log</h3>
+            ${
+              activityLog.length
+                ? activityLog
+                    .map((entry) => `<div class="muted">${entry}</div>`)
+                    .join("")
+                : '<span class="muted">No activity yet.</span>'
+            }
+          </div>`;
+      }
+
+      function renderSession() {
+        getElement("view").innerHTML = `
+          <div class="card">
+            <h2>Attendance session</h2>
+            <p class="muted">Start a secure one-minute check-in session for your class.</p>
+            <button class="primary" onclick="startAttendanceSession()">Start new session</button>
+            ${
+              attendanceSession
+                ? `<div class="row">
+                    <div id="qr-code"></div>
+                    <div>
+                      <p>Code: <code>${attendanceSession.token}</code></p>
+                      <p id="session-countdown" class="muted"></p>
+                      <p class="muted">Students enter this code (a phone would scan the QR).</p>
+                    </div>
+                  </div>`
+                : `<p class="muted">No session running.</p>`
+            }
+          </div>`;
+
+        if (attendanceSession) {
+          new QRCode(getElement("qr-code"), {
+            text: attendanceSession.token,
+            width: 140,
+            height: 140,
+          });
+          updateSessionCountdown();
+        }
+      }
+
+      function renderReview() {
+        getElement("view").innerHTML = `
+          <div class="card">
+            <h2>Face matches to review</h2>
+            ${
+              pendingReviews.length
+                ? `<table>
+                    ${pendingReviews
+                      .map(
+                        (review, index) => `
+                          <tr>
+                            <td>${students[review.studentId - 1].rollNumber} – ${students[review.studentId - 1].name}</td>
+                            <td>${review.confidence}% match</td>
+                            <td>
+                              <button class="primary" onclick="decideReview(${index}, true)">Accept</button>
+                              <button onclick="decideReview(${index}, false)">Reject</button>
+                            </td>
+                          </tr>`,
+                      )
+                      .join("")}
+                  </table>`
+                : '<p class="muted">Nothing to review.</p>'
+            }
+          </div>`;
+      }
+
+      function decideReview(index, accepted) {
+        const review = pendingReviews.splice(index, 1)[0];
+
+        if (accepted) {
+          todaysAttendance[review.studentId].status = "Accepted";
+        } else {
+          delete todaysAttendance[review.studentId];
+        }
+
+        activityLog.unshift(
+          `Review: ${students[review.studentId - 1].name}${accepted ? " accepted" : " rejected"}`,
+        );
+        render();
+      }
+
+      function renderRisk() {
+        getElement("view").innerHTML = `
+          <div class="card">
+            <h2>Student risk groups</h2>
+            <div class="scrollable">
+              <table>
+                <tr>
+                  <th>Student</th>
+                  <th>Attendance</th>
+                  <th>Marks</th>
+                  <th>Group</th>
+                  <th>Reason</th>
+                  <th></th>
+                </tr>
+                ${students
+                  .map((student) => {
+                    const risk = calculateRisk(student);
+                    const alertAction =
+                      risk.level === "Stable"
+                        ? ""
+                        : sentAlerts[student.id]
+                          ? "✓ Sent"
+                          : `<button onclick="sentAlerts[${student.id}] = true; render()">Send alert</button>`;
+
+                    return `
+                      <tr>
+                        <td>${student.rollNumber} – ${student.name}</td>
+                        <td>${calculatePercentage(student.attendance)}%</td>
+                        <td>${student.marks.join(", ")}</td>
+                        <td><span class="pill ${risk.level}">${risk.level === "Action" ? "Action required" : risk.level}</span></td>
+                        <td>${risk.explanation}</td>
+                        <td>${alertAction}</td>
+                      </tr>`;
+                  })
+                  .join("")}
+              </table>
+            </div>
+            <p class="muted">
+              Rules: attendance drop above 15% → Action required; falling scores
+              or more than 2 late assignments → Monitoring.
+            </p>
+          </div>`;
+      }
+
+      // Start on the login screen.
+      applyTheme(localStorage.getItem("smarttrack-theme") || "light");
+      showLogin();
+      document.addEventListener("keydown", (event) => {
+        if (
+          event.key === "Enter" &&
+          getElement("username") &&
+          document.activeElement?.id !== "session-code"
+        )
+          handleLogin();
+      });
+    </script>
+  </body>
+</html>
